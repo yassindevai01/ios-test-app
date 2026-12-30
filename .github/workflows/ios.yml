@@ -1,0 +1,29 @@
+name: iOS Test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build simulator app
+        run: bash build.sh
+      - name: Run on simulator and screenshot
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')
+          echo "Device: $DEVICE"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/TestApp.app
+          xcrun simctl launch "$DEVICE" iq.yassin.iostest
+          sleep 5
+          xcrun simctl io "$DEVICE" screenshot build/screenshot.png
+          ls -la build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-app
+          path: |
+            build/TestApp.app.zip
+            build/screenshot.png
